@@ -1,0 +1,14 @@
+/target/
+/dist/
+/DiskSpire.exe
+/DiskSpire-Clips/
+/DiskSpire-error.txt
+/disk-check.txt
+*.pdb
+*.dsv
+DiskSpire-Vault/
+vault-location-v1.txt
+vault-location.lock
+vault-disconnected-*.txt
+DiskSpire-*.csv
+DiskSpire-*.pdf

@@ -1,0 +1,216 @@
+name: DiskSpire desktop
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-22.04, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Normalize Rust source paths in packaged binaries
+        shell: bash
+        run: |
+          printf 'CARGO_ENCODED_RUSTFLAGS=--remap-path-prefix=%s=/build/DiskSpire\037--remap-path-prefix=%s=/build/home\n' \
+            "$GITHUB_WORKSPACE" "${USERPROFILE:-$HOME}" >> "$GITHUB_ENV"
+      - name: Install Linux runtime for offscreen Vulkan
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers fonts-dejavu-core libxkbcommon0
+      - name: Set download links for public builds
+        if: github.event.repository.private == false
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python scripts/package.py links "$GITHUB_REPOSITORY"
+          else
+            python3 scripts/package.py links "$GITHUB_REPOSITORY"
+          fi
+      - name: Build and test on the native host
+        shell: bash
+        run: |
+          cargo test --release --locked
+          cargo build --release --locked
+      - name: Scan bundled sample data
+        shell: bash
+        run: |
+          ./target/release/DiskSpire --language-info
+          ./target/release/DiskSpire --count --path demo
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            python scripts/check-reports.py target/release/DiskSpire.exe
+          else
+            python3 scripts/check-reports.py target/release/DiskSpire
+          fi
+      - name: Render the replay and package Linux
+        if: runner.os == 'Linux'
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          ./target/release/DiskSpire --still --size=960x600 --eco --npm-demo --analyze --spike > "$RUNNER_TEMP/frame.bgra"
+          test "$(stat -c %s "$RUNNER_TEMP/frame.bgra")" = 2304000
+          for tool in --welcome --demos --game-demo --zip-demo --guide --guide-tools --controls --duplicates --forecast --missing-gb --alerts --similar --system-space --vault --reports '--search=>1GB unused:6m'; do
+            ./target/release/DiskSpire --still --size=960x600 --eco "$tool" > "$RUNNER_TEMP/frame.bgra"
+            test "$(stat -c %s "$RUNNER_TEMP/frame.bgra")" = 2304000
+          done
+          mkdir -p "$RUNNER_TEMP/reports"
+          ./target/release/DiskSpire --report=csv --path demo --output "$RUNNER_TEMP/reports" --verify-copies
+          ./target/release/DiskSpire --report=pdf --output "$RUNNER_TEMP/reports"
+          grep -q '^largest,' "$RUNNER_TEMP"/reports/*.csv
+          head -c 8 "$RUNNER_TEMP"/reports/*.pdf | grep -q '^%PDF-1.4'
+          python3 -m zipfile -c "$RUNNER_TEMP/reports/demo.zip" demo
+          ./target/release/DiskSpire --still --size=960x600 --eco --archive=demo.zip --path "$RUNNER_TEMP/reports" > "$RUNNER_TEMP/frame.bgra"
+          test "$(stat -c %s "$RUNNER_TEMP/frame.bgra")" = 2304000
+          ./target/release/DiskSpire --still --size=960x600 --eco --archive=demo.zip --guide --path="$RUNNER_TEMP/reports" > "$RUNNER_TEMP/guide.bgra"
+          test "$(stat -c %s "$RUNNER_TEMP/guide.bgra")" = 2304000
+          if cmp -s "$RUNNER_TEMP/frame.bgra" "$RUNNER_TEMP/guide.bgra"; then
+            echo "::error::Archive guide did not open"
+            exit 1
+          fi
+          bash scripts/package-linux.sh
+          python3 scripts/package.py source
+          mkdir -p "$RUNNER_TEMP/linux-test"
+          tar -xzf dist/DiskSpire-*-linux-x86_64.tar.gz -C "$RUNNER_TEMP/linux-test"
+          "$RUNNER_TEMP"/linux-test/DiskSpire-*-linux-x86_64/DiskSpire --count --path demo
+      - name: Build and check the universal Mac app
+        if: matrix.os == 'macos-15'
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          bash scripts/package-macos.sh
+          mkdir -p "$RUNNER_TEMP/app"
+          ditto -x -k dist/DiskSpire-*-macOS-universal.zip "$RUNNER_TEMP/app"
+          codesign --verify --strict --all-architectures "$RUNNER_TEMP/app/DiskSpire.app"
+          "$RUNNER_TEMP/app/DiskSpire.app/Contents/MacOS/DiskSpire" --count --path demo
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        run: |
+          python scripts/package.py windows
+          if ($LASTEXITCODE -ne 0) { throw 'Windows packaging failed' }
+          $zip = Get-Item -Path dist/DiskSpire-*-windows-x64.zip
+          $testDir = Join-Path $env:RUNNER_TEMP 'windows-test'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $testDir
+          $process = Start-Process -FilePath (Join-Path $testDir 'DiskSpire.exe') -ArgumentList '--count','--path','demo' -WindowStyle Hidden -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw 'Windows package smoke test failed' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Windows'
+        with:
+          path: dist/DiskSpire-*-windows-x64.zip
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          path: dist/DiskSpire-*-linux-x86_64.tar.gz
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          path: dist/DiskSpire-*-source.zip
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.os == 'macos-15'
+        with:
+          path: dist/DiskSpire-*-macOS-universal.zip
+          archive: false
+          if-no-files-found: error
+
+  checksums:
+    needs: desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.manifest.outputs.version }}
+      commit: ${{ steps.manifest.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check release version and commit
+        id: manifest
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          version="$(python3 scripts/package.py version)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/v* ]]; then
+            suffix="${GITHUB_REF_NAME#v"$version"}"
+            [[ "$GITHUB_REF_NAME" == "v$version"* && ( -z "$suffix" || "$suffix" =~ ^-(alpha|beta|rc)\.[0-9]+$ ) ]] || { echo "::error::Tag must match Cargo.toml with an optional -beta.1, -alpha.1 or -rc.1 suffix"; exit 1; }
+            git merge-base --is-ancestor HEAD "refs/remotes/origin/$DEFAULT_BRANCH" || { echo "::error::Tag is outside the default branch"; exit 1; }
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "[DiskSpire releases]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: DiskSpire-*
+          path: ${{ runner.temp }}/packages
+          merge-multiple: true
+          skip-decompress: true
+      - name: Generate the release manifest
+        run: |
+          if [[ "${{ github.event.repository.private }}" == "false" ]]; then
+            python3 scripts/package.py links "$GITHUB_REPOSITORY"
+          fi
+          python3 scripts/package.py checksums --directory "$RUNNER_TEMP/packages" --require-mac
+          cd "$RUNNER_TEMP/packages"
+          sha256sum --strict -c DiskSpire-*-SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/packages/DiskSpire-*-SHA256SUMS.txt
+          archive: false
+          if-no-files-found: error
+
+  draft:
+    needs: checksums
+    if: >-
+      github.event_name == 'push' && github.ref_type == 'tag' &&
+      github.event.created && !github.event.deleted && !github.event.forced &&
+      startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    # No checkout or execution of downloaded code in this privileged job.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: DiskSpire-*
+          path: ${{ runner.temp }}/packages
+          merge-multiple: true
+          skip-decompress: true
+      - name: Create an unpublished draft for this exact tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.checksums.outputs.version }}
+          EXPECTED_COMMIT: ${{ needs.checksums.outputs.commit }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "v$VERSION"* ]]
+          suffix="${GITHUB_REF_NAME#v"$VERSION"}"
+          flags=()
+          if [[ -n "$suffix" ]]; then
+            [[ "$suffix" =~ ^-(alpha|beta|rc)\.[0-9]+$ ]]
+            flags+=(--prerelease)
+          fi
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq '.sha')" == "$EXPECTED_COMMIT" ]]
+          cd "$RUNNER_TEMP/packages"
+          prefix="DiskSpire-$VERSION"
+          assets=("$prefix-linux-x86_64.tar.gz" "$prefix-windows-x64.zip" "$prefix-source.zip" "$prefix-macOS-universal.zip")
+          manifest="$prefix-SHA256SUMS.txt"
+          sha256sum -- "${assets[@]}" | cmp - "$manifest"
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" "$manifest" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --draft "${flags[@]}" --generate-notes --title "DiskSpire $VERSION$suffix"

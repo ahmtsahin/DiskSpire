@@ -1,0 +1,6 @@
+*.sh text eol=lf
+*.swift text eol=lf
+*.tsv text eol=lf
+THIRD_PARTY_NOTICES.txt text eol=lf
+scripts/licenses/*.txt text eol=lf
+Cargo.lock text eol=lf
