@@ -51,13 +51,49 @@ Want to see a skyscraper rise first? Press <kbd>B</kbd> then <kbd>1</kbd> on the
 
 ## What else can I check?
 
-| Question | Open |
+Start with a folder (<kbd>O</kbd>) or a drive (<kbd>D</kbd>). Press <kbd>F1</kbd> for the [city guide](GUIDE.md#city-guide) or <kbd>Esc</kbd> to leave a tool.
+
+| Find files and folders | Try this |
 |---|---|
-| Why does my drive look fuller than the scan? | [Missing GB and system storage](GUIDE.md#missing-gb) |
-| Which files are over 1 GB? | [Search](GUIDE.md#explore-your-scan) and type `>1GB` |
-| How much space might I have left in 30 days? | [Free space forecast](GUIDE.md#explore-your-scan) |
-| Can I get a warning when a folder grows? | [Growth alerts](GUIDE.md#growth-alerts) and optional [scheduled scans](GUIDE.md#scheduled-scans) |
-| Can I share the results? | [CSV and PDF reports](GUIDE.md#csv-and-pdf-reports) or [MP4 replay](GUIDE.md#live-city-and-build-replay) |
+| Which files are over 1 GB? | <kbd>K</kbd> → [Search](GUIDE.md#explore-your-scan) → `>1GB`. Add `unused:6m` to filter by recorded access and modification dates. |
+| Can I filter by name, type or date? | Try `ext:zip,iso age:180d` for ZIP and ISO files unchanged for 180+ days. Add a name to narrow the results. |
+| Are these files identical? | <kbd>U</kbd> → [Duplicates](GUIDE.md#explore-your-scan) → **Check contents** for a byte-by-byte comparison. |
+| Do I have resized copies of a photo? | <kbd>U</kbd> → [Similar photos](GUIDE.md#similar-photos) → **Compare local images**. Inspect each pair side by side. |
+| Where is a matching file? | Press <kbd>Enter</kbd> on a search result or duplicate to find it in the city, then <kbd>E</kbd> to open its folder. |
+| How big would an archive be unpacked? | Select it and press <kbd>I</kbd>. [Archive City](GUIDE.md#archive-city) shows the declared sizes without extracting anything. |
+
+| Track disk usage | Try this |
+|---|---|
+| Why does my drive look fuller than the scan? | <kbd>M</kbd> opens [Missing GB](GUIDE.md#missing-gb) to compare file sizes with allocated space and account for hard links. |
+| How much space does the system use? | <kbd>M</kbd> → [System storage](GUIDE.md#system-storage). Check the trash, snapshots or deleted files still held open by apps, depending on your OS. |
+| What changed since last week? | Browse the 30-day timeline or press <kbd>T</kbd> to [compare two scans](GUIDE.md#compare-two-dates) of the same folder. |
+| Can I replay a download or install? | Press <kbd>V</kbd> to watch a folder in [Live City](GUIDE.md#live-city-and-build-replay). After a change, press <kbd>B</kbd> for **Build Replay**. |
+| What caused a sudden jump? | In Live City or a replay, press <kbd>T</kbd> to [compare two moments](GUIDE.md#compare-two-moments-in-a-replay) or select **Largest jump**. |
+| Can I get a warning when a folder grows? | <kbd>J</kbd> → **Track this folder**. Set a [growth threshold](GUIDE.md#growth-alerts) and enable desktop notifications if you want them. |
+| Can scans run with the app closed? | <kbd>P</kbd> → [Scheduled scans](GUIDE.md#scheduled-scans). Pick up to eight local folders to scan when idle and plugged in. |
+| How much free space might I have left? | Press <kbd>Y</kbd> for a [forecast](GUIDE.md#explore-your-scan) 7, 30 or 90 days ahead. Scan on at least four different days. |
+
+| Review cleanup and share results | Try this |
+|---|---|
+| Which folders might be old caches? | <kbd>C</kbd> opens **Caches**. Add candidates aged 30+ days to the [cleanup list](GUIDE.md#scans-and-cleanup) for review. |
+| Can I preview a cleanup? | Press <kbd>A</kbd> to add an item, <kbd>Q</kbd> to open the list and <kbd>Space</kbd> to see buildings turn into parks. No files move. |
+| How much space would I actually gain? | **Review** estimates what you’d gain if you emptied the trash. Backups on the same drive can offset the savings. |
+| Can I restore something I cleaned up? | Clear the cleanup list, then press <kbd>Z</kbd> → [Undo Vault](GUIDE.md#undo-vault) → **Review** → **Restore**. |
+| Can I export the largest files and duplicates? | <kbd>X</kbd> → [Reports](GUIDE.md#csv-and-pdf-reports) → **CSV** or **PDF**. Names, paths and duplicate verification are optional. |
+| Can I share the animation? | <kbd>S</kbd> saves a five-second preview in the explorer or a [full replay](GUIDE.md#live-city-and-build-replay) in Live City. MP4 export requires FFmpeg. |
+
+<details>
+<summary><strong>More controls, scan settings and offline demos</strong></summary>
+
+- **Try the demos.** Press <kbd>F2</kbd> in the explorer to return to the sample city. Press <kbd>B</kbd> for the [game, ZIP and npm demos](GUIDE.md#live-city-demo). During playback, pause with <kbd>Space</kbd>, drag the timeline or change speed.
+- **Navigate.** <kbd>L</kbd> toggles the list. <kbd>Enter</kbd> opens a folder, <kbd>Backspace</kbd> goes up and <kbd>F5</kbd> rescans the original location.
+- **Change the view.** Press <kbd>2</kbd> for a top view, <kbd>G</kbd> to fly over the city or <kbd>0</kbd> to recenter. <kbd>N</kbd> changes the lighting, <kbd>H</kbd> hides the controls and <kbd>F11</kbd> toggles full screen.
+- **Adjust performance.** Press <kbd>P</kbd> to choose graphics quality (including **Eco**), scan speed and [language](GUIDE.md#localization). You can also enable automatic clips after cleanup.
+- **Check protected NTFS data on Windows.** Press <kbd>D</kbd> and choose [MFT (admin)](GUIDE.md#scan-methods-on-windows) beside an eligible drive for a separate size estimate in **Missing GB**.
+- **Manage backups.** Use [Undo Vault](GUIDE.md#undo-vault) to set a storage limit, move or reconnect the vault and review interrupted backups.
+- **Automate exports.** The [command line](GUIDE.md#useful-options) can count files, generate reports and record timed replays.
+
+</details>
 
 ## What happens to my files?
 
