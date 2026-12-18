@@ -1,5 +1,11 @@
 # DiskSpire
 
+<!-- source-only -->
+<p align="center">
+  <img src="media/diskspire-overview.gif" width="100%" alt="A game download grows into a 100 GB skyscraper. Purple arcs connect four copies of a file. A cleanup preview turns buildings into parks without deleting files.">
+</p>
+<!-- /source-only -->
+
 **See what’s filling your drive.** DiskSpire turns your files and folders into a 3D city. The bigger the folder, the taller the building. Double-click a folder to explore what’s inside.
 
 <!-- source-only -->
@@ -21,10 +27,6 @@ open /Applications/DiskSpire.app
 The first command removes the download mark from DiskSpire only. [Check your download](GUIDE.md#run) before you run it.
 
 </details>
-
-![A travel album grows into a neighborhood as 1,200 files are unpacked. The Harbor and Mountains folders get their own towers.](media/build-replay.gif)
-
-*Watch a ZIP file turn into a neighborhood. This 14-second clip condenses the built-in ZIP simulation and adds custom camera framing and labels. Press <kbd>B</kbd> then <kbd>2</kbd> to try it without scanning your drive.*
 <!-- /source-only -->
 
 ## Why do I have four copies of this?
@@ -44,6 +46,15 @@ On your own drive, choose **Duplicates → Check contents**. DiskSpire compares 
 
 - **Explore a folder.** Press <kbd>O</kbd> and pick a folder like Downloads. Click a building to see its name and size. Press <kbd>F1</kbd> for the [colors and lights](GUIDE.md#city-guide).
 - **Scan a drive.** Press <kbd>D</kbd> and click a drive. On Windows, [Automatic](GUIDE.md#scan-methods-on-windows) picks the scan method without asking for admin access. The stopwatch shows how long the scan took.
+
+## Live City
+
+<!-- source-only -->
+![A travel album grows into a neighborhood as 1,200 files are unpacked. The Harbor and Mountains folders get their own towers.](media/build-replay.gif)
+
+*Watch a ZIP file turn into a neighborhood. This 14-second clip condenses the built-in ZIP simulation and adds custom camera framing and labels. Press <kbd>B</kbd> then <kbd>2</kbd> to try it without scanning your drive.*
+<!-- /source-only -->
+
 - **Watch a download.** Press <kbd>V</kbd> to start [Live City](GUIDE.md#live-city-and-build-replay). Wait for the first reading, then start a download into that folder. Press <kbd>B</kbd> after a change to replay it.
 - **See what grew.** Press <kbd>T</kbd> in a replay to compare two moments. In the explorer, the same key lets you [compare two saved scans](GUIDE.md#compare-two-dates) from the last 30 days.
 
